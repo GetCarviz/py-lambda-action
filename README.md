@@ -31,6 +31,11 @@ Stored as secrets or env vars, doesn't matter. But also please don't put your AW
     The name/path for the `requirements.txt` file. Defaults to `requirements.txt`.
 - `python_version`
     The version of Python to build with. (3.8, 3.9, 3.10, 3.11, 3.12)
+- `addon_layer_arns`
+    Extra layer ARNs (with their version) attached after the dependencies layer, separated by spaces.
+- `architecture`
+    `x86_64` (default) or `arm64`. Dependencies are installed as wheels for that architecture, the layer is published as compatible with it, and `update-function-code` switches the function to it. Addon layers must be built for the same architecture.
+    Changing the architecture of a live function leaves a few seconds between the code update and the layers update where the new code runs with the old layers: switch production through a version and an alias, or at a quiet hour.
 
 
 ### Example workflow

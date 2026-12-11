@@ -19,6 +19,10 @@ inputs:
   addon_layer_arns:
     description: A list of ARNs for additional layers to attach to the Lambda function.
     required: false
+  architecture:
+    description: Lambda architecture, x86_64 or arm64. Dependencies are installed for it, the layer is published for it and the function is switched to it. The addon layers must match it.
+    required: false
+    default: 'x86_64'
 runs:
   using: 'docker'
   image: 'Dockerfile'
@@ -28,6 +32,7 @@ runs:
     - ${{ inputs.lambda_function_name }}
     - ${{ inputs.python_version }}
     - ${{ inputs.addon_layer_arns }}
+    - ${{ inputs.architecture }}
 branding:
   icon: 'layers'
   color: 'yellow'

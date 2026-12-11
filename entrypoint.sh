@@ -1,17 +1,34 @@
 #!/bin/bash
 set -e
 
+ARCHITECTURE="${INPUT_ARCHITECTURE:-x86_64}"
+case "$ARCHITECTURE" in
+	x86_64|arm64) ;;
+	*) echo "::error::architecture must be x86_64 or arm64, got '${ARCHITECTURE}'"; exit 1 ;;
+esac
+
 install_zip_dependencies(){
-	echo "Installing and zipping dependencies..."
+	echo "Installing and zipping dependencies for ${ARCHITECTURE}..."
 	mkdir python
-	pip install --target=python -r "${INPUT_REQUIREMENTS_TXT}"
+	if [ "$ARCHITECTURE" = "arm64" ]; then
+		# The runner is x86: ask pip for aarch64 wheels of this container's Python.
+		# Wheels only, since nothing can be compiled for arm64 here; a dependency
+		# without an aarch64 wheel fails the build instead of shipping x86 code.
+		local py_version
+		py_version=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+		pip install --target=python -r "${INPUT_REQUIREMENTS_TXT}" \
+			--platform manylinux2014_aarch64 --implementation cp \
+			--python-version "$py_version" --only-binary=:all:
+	else
+		pip install --target=python -r "${INPUT_REQUIREMENTS_TXT}"
+	fi
 	zip -r dependencies.zip ./python
 }
 
 publish_dependencies_as_layer(){
 	echo "Publishing dependencies as a layer..."
  	local result
-	result=$(aws lambda publish-layer-version --layer-name "${INPUT_LAMBDA_LAYER_ARN}" --zip-file fileb://dependencies.zip --compatible-runtimes "python${INPUT_PYTHON_VERSION}" --compatible-architectures "x86_64")
+	result=$(aws lambda publish-layer-version --layer-name "${INPUT_LAMBDA_LAYER_ARN}" --zip-file fileb://dependencies.zip --compatible-runtimes "python${INPUT_PYTHON_VERSION}" --compatible-architectures "${ARCHITECTURE}")
 	LAYER_VERSION=$(jq '.Version' <<< "$result")
 	rm -rf python
 	rm dependencies.zip
@@ -20,7 +37,7 @@ publish_dependencies_as_layer(){
 publish_function_code(){
 	echo "Deploying the code itself..."
 	zip -r code.zip . -x \*.git\*
-	aws lambda update-function-code --function-name "${INPUT_LAMBDA_FUNCTION_NAME}" --zip-file fileb://code.zip
+	aws lambda update-function-code --function-name "${INPUT_LAMBDA_FUNCTION_NAME}" --zip-file fileb://code.zip --architectures "${ARCHITECTURE}"
 }
 
 update_function_layers(){
