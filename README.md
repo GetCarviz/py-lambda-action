@@ -35,6 +35,8 @@ Stored as secrets or env vars, doesn't matter. But also please don't put your AW
     Extra layer ARNs (with their version) attached after the dependencies layer, separated by spaces.
 - `architecture`
     `x86_64` (default) or `arm64`. Dependencies are installed as wheels for that architecture, the layer is published as compatible with it, and `update-function-code` switches the function to it. Addon layers must be built for the same architecture.
+    In `arm64` mode, wheels are picked for `python_version`, so it must match the function's runtime. Only wheels are accepted: a dependency published only as an sdist, even pure Python, fails the build.
+    The architecture is always passed to `update-function-code`: a function switched to `arm64` by hand goes back to `x86_64` on the next deploy that omits this input.
     Changing the architecture of a live function leaves a few seconds between the code update and the layers update where the new code runs with the old layers: switch production through a version and an alias, or at a quiet hour.
 
 

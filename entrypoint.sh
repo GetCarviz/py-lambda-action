@@ -11,14 +11,13 @@ install_zip_dependencies(){
 	echo "Installing and zipping dependencies for ${ARCHITECTURE}..."
 	mkdir python
 	if [ "$ARCHITECTURE" = "arm64" ]; then
-		# The runner is x86: ask pip for aarch64 wheels of this container's Python.
-		# Wheels only, since nothing can be compiled for arm64 here; a dependency
-		# without an aarch64 wheel fails the build instead of shipping x86 code.
-		local py_version
-		py_version=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+		# The runner is x86: ask pip for aarch64 wheels of the Lambda's Python, not
+		# this container's. Wheels only, since nothing can be compiled for arm64
+		# here; a dependency without an aarch64 wheel fails the build instead of
+		# shipping x86 code or wheels for the wrong Python.
 		pip install --target=python -r "${INPUT_REQUIREMENTS_TXT}" \
 			--platform manylinux2014_aarch64 --implementation cp \
-			--python-version "$py_version" --only-binary=:all:
+			--python-version "${INPUT_PYTHON_VERSION}" --only-binary=:all:
 	else
 		pip install --target=python -r "${INPUT_REQUIREMENTS_TXT}"
 	fi
